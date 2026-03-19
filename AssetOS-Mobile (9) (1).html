@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="AiOTA OS Mobil - Plukk og sjekk inn/ut eiendeler">
+<title>AiOTA Mobil</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22AiOTA+Mobil%22,%22short_name%22:%22AiOTA%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%230d1117%22,%22theme_color%22:%22%230d1117%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230d1117'/><text y='.9em' font-size='80'>⚓</text></svg>%22,%22sizes%22:%22any%22,%22type%22:%22image/svg+xml%22}]}" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:rgba(0,0,0,0);}
+html,body{background:#0d1117;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,sans-serif;min-height:100%;}
+
+/* ── OPEN-IN-SAFARI BANNER (shown until JS confirms it's running) ── */
+#js-warning{
+  background:#1a0a00;border-bottom:2px solid #d29922;
+  padding:16px 18px;text-align:center;
+}
+#js-warning h2{font-size:17px;font-weight:700;color:#d29922;margin-bottom:8px;}
+#js-warning p{font-size:14px;color:#c9a227;line-height:1.5;margin-bottom:14px;}
+#js-warning ol{text-align:left;font-size:14px;color:#e6c76e;padding-left:20px;margin-bottom:14px;line-height:1.8;}
+#js-warning .tip{font-size:12px;color:#8b7355;margin-top:10px;}
+#app{display:none;}
+
+/* ── APP STYLES ── */
+:root{
+  --bg:#0d1117;--card:#161b22;--card2:#1c2333;
+  --b:#30363d;--tx:#e6edf3;--mu:#8b949e;
+  --bl:#58a6ff;--gn:#3fb950;--rd:#f85149;--or:#d29922;--pu:#bc8cff;
+}
+#topbar{background:var(--card);border-bottom:1px solid var(--b);padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;}
+#topbar h1{font-size:17px;font-weight:700;}
+#topbar h1 span{color:var(--bl);}
+#mbadge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(210,153,34,.15);color:var(--or);border:1px solid rgba(210,153,34,.3);}
+#topbar button{margin-left:auto;background:var(--card2);border:1px solid var(--b);border-radius:8px;color:var(--mu);font-size:13px;padding:6px 12px;cursor:pointer;}
+
+.sc{display:none;padding-bottom:80px;}
+.sc.on{display:block;}
+
+#bnav{position:fixed;bottom:0;left:0;right:0;background:rgba(22,27,34,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--b);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom,0px);}
+.bn{flex:1;padding:10px 2px 8px;border:none;background:none;color:var(--mu);font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;text-transform:uppercase;letter-spacing:.3px;-webkit-appearance:none;}
+.bn .i{font-size:22px;line-height:1;}
+.bn.on{color:var(--bl);}
+
+#home-hero{padding:28px 18px 16px;text-align:center;}
+#home-hero h2{font-size:22px;font-weight:700;margin-bottom:4px;}
+#home-hero p{font-size:14px;color:var(--mu);}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 16px;}
+.hbtn{background:var(--card);border:1px solid var(--b);border-radius:14px;padding:18px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer;-webkit-appearance:none;text-align:left;width:100%;}
+.hbtn:active{opacity:.7;}
+.hbtn .i{font-size:26px;}
+.hbtn h3{font-size:14px;font-weight:700;color:var(--tx);}
+.hbtn p{font-size:11px;color:var(--mu);line-height:1.4;}
+.stats{display:flex;gap:8px;padding:0 14px 14px;}
+.stat{flex:1;background:var(--card);border:1px solid var(--b);border-radius:10px;padding:9px 10px;}
+.stat .n{font-size:20px;font-weight:700;}
+.stat .l{font-size:9px;color:var(--mu);font-weight:700;margin-top:1px;text-transform:uppercase;letter-spacing:.5px;}
+
+.sh{padding:14px 16px 6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--mu);}
+.pg-hdr{padding:12px 16px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px;position:sticky;top:57px;background:var(--bg);z-index:50;}
+.pg-hdr .back{padding:7px 14px;border-radius:8px;border:1px solid var(--b);background:var(--card);color:var(--tx);font-size:13px;font-weight:600;cursor:pointer;-webkit-appearance:none;}
+.pg-hdr h3{font-size:16px;font-weight:700;margin:0 0 0 10px;}
+.pg-hdr .ct{margin-left:auto;color:var(--bl);font-weight:700;font-size:13px;}
+
+.card{background:var(--card);border:1px solid var(--b);border-radius:12px;margin:0 14px 10px;overflow:hidden;}
+.cr{padding:13px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;border-bottom:1px solid var(--b);}
+.cr:last-child{border-bottom:none;}
+.cr:active{background:var(--card2);}
+.ci{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.ci.bl{background:rgba(88,166,255,.12);}
+.ci.gn{background:rgba(63,185,80,.12);}
+.cb{flex:1;min-width:0;}
+.ct{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cs{font-size:12px;color:var(--mu);margin-top:1px;}
+.cr-r{text-align:right;flex-shrink:0;}
+
+.bdg{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.b-bl{background:rgba(88,166,255,.13);color:var(--bl);border:1px solid rgba(88,166,255,.25);}
+.b-gn{background:rgba(63,185,80,.13);color:var(--gn);border:1px solid rgba(63,185,80,.25);}
+.b-or{background:rgba(210,153,34,.13);color:var(--or);border:1px solid rgba(210,153,34,.25);}
+
+.chk{width:25px;height:25px;border-radius:7px;border:2px solid var(--b);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.chk.on{background:var(--gn);border-color:var(--gn);color:#fff;}
+.cr.pk{border-left:3px solid var(--gn);background:rgba(63,185,80,.04);}
+
+.srow{padding:10px 14px;display:flex;gap:8px;border-bottom:1px solid var(--b);}
+.sinp{flex:1;background:var(--card);border:1.5px solid var(--b);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--tx);outline:none;-webkit-appearance:none;}
+.sinp:focus{border-color:var(--bl);}
+.sinp::placeholder{color:var(--mu);}
+.sgo{width:44px;height:44px;background:var(--bl);border:none;border-radius:10px;font-size:19px;cursor:pointer;color:#fff;-webkit-appearance:none;}
+
+.lw{padding:10px 14px;border-bottom:1px solid var(--b);background:var(--card);}
+.ll{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--mu);margin-bottom:7px;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;}
+.ch{padding:6px 12px;border-radius:20px;border:1.5px solid var(--b);background:transparent;color:var(--mu);font-size:13px;font-weight:600;cursor:pointer;-webkit-appearance:none;}
+.ch.on{border-color:var(--bl);color:var(--bl);background:rgba(88,166,255,.1);}
+.ch:active{opacity:.7;}
+
+.ftr{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);border-top:1px solid var(--b);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;}
+.bmp{flex:1;padding:13px;border:none;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;background:var(--bl);color:#fff;-webkit-appearance:none;}
+.bmp.gn{background:var(--gn);}
+.bms{padding:13px 16px;border:1.5px solid var(--b);border-radius:11px;font-size:14px;font-weight:600;cursor:pointer;background:var(--card);color:var(--tx);-webkit-appearance:none;}
+.bmp:active,.bms:active{opacity:.7;}
+
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px;}
+.cbtn{padding:14px;border:1.5px solid var(--b);border-radius:11px;background:var(--card);cursor:pointer;text-align:center;-webkit-appearance:none;}
+.cbtn:active{opacity:.7;}
+.cbtn .ci2{font-size:22px;display:block;margin-bottom:5px;}
+.cbtn .cl{font-size:12px;font-weight:700;color:var(--mu);}
+.cbtn.ok{border-color:var(--gn);background:rgba(63,185,80,.09);}.cbtn.ok .cl{color:var(--gn);}
+.cbtn.dm{border-color:var(--or);background:rgba(210,153,34,.09);}.cbtn.dm .cl{color:var(--or);}
+.cbtn.df{border-color:var(--rd);background:rgba(248,81,73,.09);}.cbtn.df .cl{color:var(--rd);}
+.cbtn.rp{border-color:var(--pu);background:rgba(188,140,255,.09);}.cbtn.rp .cl{color:var(--pu);}
+
+.nta{display:block;width:calc(100% - 28px);margin:0 14px 10px;background:var(--card);border:1.5px solid var(--b);border-radius:11px;padding:11px 13px;font-size:14px;color:var(--tx);min-height:72px;-webkit-appearance:none;outline:none;resize:none;font-family:-apple-system,sans-serif;}
+.nta:focus{border-color:var(--bl);}
+.rc{margin:10px 14px;background:var(--card);border:1.5px solid rgba(88,166,255,.35);border-radius:12px;padding:14px;}
+.rc-id{font-size:11px;color:var(--bl);font-family:monospace;margin-bottom:5px;}
+.rc-n{font-size:19px;font-weight:700;margin-bottom:5px;}
+.rc-s{font-size:13px;color:var(--mu);}
+
+.empty{padding:50px 24px;text-align:center;color:var(--mu);}
+.empty .ei{font-size:44px;margin-bottom:10px;opacity:.4;}
+.empty .et{font-size:14px;line-height:1.5;}
+
+.scrd{background:var(--card);border:1.5px solid var(--b);border-radius:12px;margin:0 14px 10px;cursor:pointer;width:calc(100% - 28px);text-align:left;-webkit-appearance:none;border:none;padding:0;}
+.scrd.on{border:1.5px solid var(--bl)!important;background:rgba(88,166,255,.05);}
+.srow2{padding:14px;display:flex;align-items:center;gap:12px;}
+.sico{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;}
+.stxt h4{font-size:14px;font-weight:700;color:var(--tx);}
+.stxt p{font-size:12px;color:var(--mu);margin-top:2px;line-height:1.4;}
+.schk{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--b);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;color:transparent;}
+.scrd.on .schk{background:var(--bl);border-color:var(--bl);color:#fff;}
+
+.stb{margin:0 14px 12px;background:var(--card);border:1px solid var(--b);border-radius:11px;padding:13px 14px;font-size:13px;line-height:1.7;color:var(--mu);}
+.jta{display:block;width:calc(100% - 28px);margin:0 14px 10px;background:var(--card);border:1.5px solid var(--b);border-radius:10px;padding:11px;font-family:monospace;font-size:12px;color:var(--mu);min-height:72px;resize:none;-webkit-appearance:none;outline:none;}
+.ibtn{display:block;width:calc(100% - 28px);margin:0 14px 10px;padding:13px;border:none;border-radius:11px;font-size:15px;font-weight:700;cursor:pointer;background:var(--bl);color:#fff;-webkit-appearance:none;text-align:center;}
+
+.lrow{padding:12px 14px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px;}
+.lico{font-size:20px;flex-shrink:0;}
+
+#toast{display:none;position:fixed;top:68px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--b);border-radius:11px;padding:11px 18px;font-size:14px;font-weight:600;z-index:9999;white-space:nowrap;pointer-events:none;max-width:86vw;text-align:center;}
+</style>
+</head>
+<body>
+
+<!-- ── JS NOT RUNNING WARNING ── -->
+<div id="js-warning">
+  <h2>⚠️ Åpne i Safari for full funksjonalitet</h2>
+  <p>Appen er åpnet direkte fra e-post. JavaScript kjører ikke i dette modus.</p>
+  <ol>
+    <li>Trykk på <strong>delings-ikonet</strong> (firkant med pil opp) 📤</li>
+    <li>Velg <strong>"Åpne i Safari"</strong></li>
+    <li>Appen vil fungere fullt ut i Safari</li>
+  </ol>
+  <p class="tip">Alternativt: Last opp filen til iCloud Drive og åpne derfra i Safari.</p>
+</div>
+<div id="app">
+
+<div id="topbar">
+  <h1>aiota<span>OS</span></h1>
+  <div id="mbadge">Demo</div>
+  <button onclick="goSet()">⚙️ Modus</button>
+</div>
+
+<!-- iOS Install Banner -->
+<div id="install-banner" style="display:none;background:#0a1f0a;border-bottom:1px solid #3fb950;padding:12px 16px;display:flex;align-items:center;gap:12px;">
+  <span style="font-size:22px;">📲</span>
+  <div style="flex:1;">
+    <div style="font-size:13px;font-weight:700;color:#3fb950;">Installer som app</div>
+    <div style="font-size:12px;color:#8b949e;margin-top:1px;">Trykk <strong style="color:#e6edf3;">Del 📤</strong> → <strong style="color:#e6edf3;">Legg til på hjem-skjerm</strong></div>
+  </div>
+  <button onclick="document.getElementById('install-banner').style.display='none'" style="background:none;border:none;color:#8b949e;font-size:20px;cursor:pointer;padding:4px;">✕</button>
+</div>
+
+<!-- HOME -->
+<div id="sc-home" class="sc on">
+  <div id="home-hero">
+    <h2 id="greet">Hei 👋</h2>
+    <p id="clk">Laster...</p>
+  </div>
+  <div class="hgrid">
+    <button class="hbtn" onclick="goPick()">
+      <span class="i">📤</span><h3>Plukk &amp; Ut</h3><p>Velg ordre og sjekk ut assets</p>
+    </button>
+    <button class="hbtn" onclick="goRecv()">
+      <span class="i">📥</span><h3>Mottak &amp; Inn</h3><p>Skann og registrer retur</p>
+    </button>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="s1">3</div><div class="l">Ordre</div></div>
+    <div class="stat"><div class="n" id="s2">1</div><div class="l">Ute</div></div>
+    <div class="stat"><div class="n" id="s3">5</div><div class="l">Ledig</div></div>
+  </div>
+  <div class="sh">Siste hendelser</div>
+  <div id="hlog"><div class="empty"><div class="ei">📭</div><div class="et">Ingen hendelser ennå</div></div></div>
+</div>
+
+<!-- ORDER LIST -->
+<div id="sc-ord" class="sc">
+  <div class="pg-hdr">
+    <button class="back" onclick="goHome()">← Hjem</button>
+    <h3>📤 Velg ordre</h3>
+    <div class="ct" id="oc">0</div>
+  </div>
+  <div style="padding:10px 14px;border-bottom:1px solid var(--b);">
+    <input id="osrch" class="sinp" style="width:100%;" placeholder="Søk ordre, bruker..." oninput="rnrOrd()">
+  </div>
+  <div id="ord-list"></div>
+</div>
+
+<!-- LINE LIST -->
+<div id="sc-lines" class="sc">
+  <div class="pg-hdr">
+    <button class="back" onclick="goOrd()">← Ordrer</button>
+    <h3 id="ltit">Ordre</h3>
+    <div class="ct" id="lbdg">0 valgt</div>
+  </div>
+  <div class="srow">
+    <input id="lscan" class="sinp" placeholder="Skann strekkode..." onkeydown="if(event.key==='Enter'||event.keyCode===13){scanL();return false;}">
+    <button class="sgo" onclick="scanL()">⬡</button>
+  </div>
+  <div class="lw">
+    <div class="ll">Plukkes fra lokasjon</div>
+    <div class="chips" id="ploc">
+      <button class="ch on" onclick="chSel(this,'ploc')" data-v="Lager A">🏭 Lager A</button>
+      <button class="ch" onclick="chSel(this,'ploc')" data-v="Lager B">🏭 Lager B</button>
+      <button class="ch" onclick="chSel(this,'ploc')" data-v="Havn">⚓ Havn</button>
+      <button class="ch" onclick="chSel(this,'ploc')" data-v="Verksted">🔧 Verksted</button>
+      <button class="ch" onclick="chSel(this,'ploc')" data-v="Felt">🌿 Felt</button>
+    </div>
+  </div>
+  <div id="llist" style="padding-bottom:90px;"></div>
+  <div class="ftr">
+    <button class="bms" onclick="clrPick()">Tøm</button>
+    <button class="bmp" onclick="cnfPick()">Bekreft utsjekk ✓</button>
+  </div>
+</div>
+
+<!-- RECEIVE -->
+<div id="sc-recv" class="sc">
+  <div class="pg-hdr">
+    <button class="back" onclick="goHome()">← Hjem</button>
+    <h3>📥 Mottak / Retur</h3>
+    <div class="ct" id="rbdg">0</div>
+  </div>
+  <div class="srow">
+    <input id="rscan" class="sinp" placeholder="Skann ID eller strekkode..." onkeydown="if(event.key==='Enter'||event.keyCode===13){scanR();return false;}">
+    <button class="sgo" onclick="scanR()">⬡</button>
+  </div>
+  <div id="rres" style="display:none;"></div>
+  <div id="rfrm" style="display:none;">
+    <div class="sh">Tilstand</div>
+    <div class="cgrid">
+      <button class="cbtn ok" data-c="Godkjent" onclick="selC(this)"><span class="ci2">✅</span><span class="cl">Godkjent</span></button>
+      <button class="cbtn" data-c="Skadet" onclick="selC(this)"><span class="ci2">⚠️</span><span class="cl">Skadet</span></button>
+      <button class="cbtn" data-c="Defekt" onclick="selC(this)"><span class="ci2">❌</span><span class="cl">Defekt</span></button>
+      <button class="cbtn" data-c="Til reparasjon" onclick="selC(this)"><span class="ci2">🔧</span><span class="cl">Til reparasjon</span></button>
+    </div>
+    <div class="sh">Returlokasjon</div>
+    <div class="lw" style="border-top:none;">
+      <div class="chips" id="rloc">
+        <button class="ch on" onclick="chSel(this,'rloc')" data-v="Lager A">🏭 Lager A</button>
+        <button class="ch" onclick="chSel(this,'rloc')" data-v="Lager B">🏭 Lager B</button>
+        <button class="ch" onclick="chSel(this,'rloc')" data-v="Havn">⚓ Havn</button>
+        <button class="ch" onclick="chSel(this,'rloc')" data-v="Verksted">🔧 Verksted</button>
+        <button class="ch" onclick="chSel(this,'rloc')" data-v="Felt">🌿 Felt</button>
+      </div>
+    </div>
+    <div class="sh">Merknad (valgfritt)</div>
+    <textarea id="rnote" class="nta" placeholder="Beskriv tilstand..."></textarea>
+    <div class="ftr">
+      <button class="bms" onclick="clrRecv()">Avbryt</button>
+      <button class="bmp gn" onclick="cnfRecv()">Registrer innsjekk ✓</button>
+    </div>
+  </div>
+  <div id="rempty"><div class="empty"><div class="ei">📦</div><div class="et">Skann en eiendel for å registrere retur</div></div></div>
+  <div id="rq" style="padding:0 14px 90px;display:flex;flex-direction:column;gap:6px;"></div>
+</div>
+
+<!-- LOG -->
+<div id="sc-log" class="sc">
+  <div class="sh" style="padding-top:18px;">Aktivitetslogg</div>
+  <div id="loglist"><div class="empty"><div class="ei">📋</div><div class="et">Ingen hendelser ennå</div></div></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="sc-set" class="sc">
+  <div class="sh" style="padding-top:18px;font-size:16px;color:var(--tx);text-transform:none;letter-spacing:0;">⚙️ Datamodus</div>
+  <button class="scrd on" id="cd-demo" onclick="setM('demo')" style="display:block;width:calc(100% - 28px);margin:0 14px 10px;">
+    <div class="srow2">
+      <div class="sico" style="background:rgba(210,153,34,.12);">🧪</div>
+      <div class="stxt"><h4>Demo-modus</h4><p>Innebygde testdata. Fungerer uten nett.</p></div>
+      <div class="schk" id="ck-demo">✓</div>
+    </div>
+  </button>
+  <button class="scrd" id="cd-synced" onclick="setM('synced')" style="display:block;width:calc(100% - 28px);margin:0 14px 10px;">
+    <div class="srow2">
+      <div class="sico" style="background:rgba(88,166,255,.12);">💾</div>
+      <div class="stxt"><h4>Synket fra AssetOS</h4><p>Data eksportert fra AssetOS via JSON.</p></div>
+      <div class="schk" id="ck-synced"></div>
+    </div>
+  </button>
+  <div class="stb" id="stbox">Status...</div>
+  <div class="sh">Importer JSON fra AssetOS</div>
+  <textarea id="jta" class="jta" placeholder='{"assets":[...],"bookings":[...],"products":[]}'></textarea>
+  <button class="ibtn" onclick="doImport()">📥 Importer og bytt til synket modus</button>
+  <div style="padding:4px 14px 80px;">
+    <button onclick="goHome()" style="width:100%;padding:13px;border:1.5px solid var(--b);border-radius:11px;font-size:15px;font-weight:600;cursor:pointer;background:var(--card);color:var(--tx);-webkit-appearance:none;">← Tilbake</button>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<nav id="bnav" style="display:none;">
+  <button class="bn on" id="bn0" onclick="goHome()"><span class="i">🏠</span>Hjem</button>
+  <button class="bn" id="bn1" onclick="goPick()"><span class="i">📤</span>Plukk</button>
+  <button class="bn" id="bn2" onclick="goRecv()"><span class="i">📥</span>Mottak</button>
+  <button class="bn" id="bn3" onclick="goLog()"><span class="i">📋</span>Logg</button>
+  <button class="bn" id="bn4" onclick="goSet()"><span class="i">⚙️</span>Modus</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+// ── Hide warning, show app — proves JS is running ──────────
+document.getElementById('js-warning').style.display='none';
+document.getElementById('app').style.display='block';
+document.getElementById('bnav').style.display='flex';
+
+// ── DEMO DATA ──────────────────────────────────────────────
+var DA=[
+  {id:'AST-00001',name:'Volvo FH16',       cat:'Kjøretøy', status:'Sjekket ut',   loc:'Felt',    bc:'BC-001-VLV-FH16'},
+  {id:'AST-00003',name:'Makita Drill',       cat:'Tools',    status:'Til reparasjon',loc:'Verksted',bc:'BC-003-MAK-DF031'},
+  {id:'AST-00005',name:'Havn Kran A3',       cat:'Harbor',   status:'Klar til bruk',loc:'Havn',   bc:'BC-005-LHM-A3'},
+  {id:'AST-T-SL1', name:'Scissor Lift 1',    cat:'Tools',    status:'Klar til bruk',loc:'Lager A', bc:'BC-SL-001'},
+  {id:'AST-T-SL2', name:'Scissor Lift 2',    cat:'Tools',    status:'Klar til bruk',loc:'Lager A', bc:'BC-SL-002'},
+  {id:'AST-T-FK1', name:'Gaffeltruck 1',     cat:'Tools',    status:'Klar til bruk',loc:'Lager B', bc:'BC-FK-001'},
+  {id:'AST-T-FN10',name:'Fastnøkkel 10mm',   cat:'Tools',    status:'Klar til bruk',loc:'Verksted',bc:'BC-FN-010'},
+];
+var DB=[
+  {id:'BK-0001',user:'Lars Eriksen', from:'2026-03-19',to:'2026-03-25',status:'Bekreftet',note:'Transport Bergen',
+   lines:[{t:'a',rid:'AST-00001',nm:'Volvo FH16',qty:1,pk:false},{t:'a',rid:'AST-T-SL1',nm:'Scissor Lift 1',qty:1,pk:false}]},
+  {id:'BK-0002',user:'Ingrid Haugen',from:'2026-03-20',to:'2026-03-22',status:'Utkast',note:'Lager B jobb',
+   lines:[{t:'a',rid:'AST-T-FK1',nm:'Gaffeltruck 1',qty:1,pk:false},{t:'a',rid:'AST-T-SL2',nm:'Scissor Lift 2',qty:1,pk:false},{t:'p',rid:'PROD-001',nm:'Sikkerhetsvest L',qty:3,pk:false}]},
+  {id:'BK-0003',user:'Ole Johansen', from:'2026-03-21',to:'2026-03-28',status:'Bekreftet',note:'Havneprosjekt',
+   lines:[{t:'a',rid:'AST-00005',nm:'Havn Kran A3',qty:1,pk:false}]},
+];
+
+// Working copies
+var A, B;
+function resetDemo(){
+  A=DA.map(function(x){return{id:x.id,name:x.name,cat:x.cat,status:x.status,loc:x.loc,bc:x.bc};});
+  B=DB.map(function(b){return{id:b.id,user:b.user,from:b.from,to:b.to,status:b.status,note:b.note,
+    lines:b.lines.map(function(l){return{t:l.t,rid:l.rid,nm:l.nm,qty:l.qty,pk:false};})};});
+}
+resetDemo();
+
+// State
+var _ord=null, _sel={}, _sid=null, _cond='Godkjent', _log=[], _rq=[];
+
+// Utils
+function pad(n){return n<10?'0'+n:''+n;}
+function now(){var d=new Date();return d.getDate()+'.'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function e(s){return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):'—';}
+function gLoc(id){var w=document.getElementById(id);if(!w)return'Lager A';var c=w.querySelector('.ch.on');return c?c.getAttribute('data-v'):'Lager A';}
+function gM(){try{return localStorage.getItem('aiotaos_mode')||'demo';}catch(x){return'demo';}}
+
+// Toast
+var _tt;
+function toast(msg,tp){
+  var el=document.getElementById('toast');
+  el.textContent=msg;el.style.display='block';
+  el.style.color=tp==='ok'?'var(--gn)':tp==='er'?'var(--rd)':'var(--bl)';
+  clearTimeout(_tt);_tt=setTimeout(function(){el.style.display='none';},2400);
+}
+
+// Badge
+function upBadge(m){
+  var el=document.getElementById('mbadge');
+  if(!el)return;
+  if(m==='live'){el.textContent='● Live';el.style.background='rgba(63,185,80,.15)';el.style.color='var(--gn)';el.style.borderColor='rgba(63,185,80,.3)';}
+  else if(m==='synced'){el.textContent='↻ Synket';el.style.background='rgba(88,166,255,.15)';el.style.color='var(--bl)';el.style.borderColor='rgba(88,166,255,.3)';}
+  else{el.textContent='Demo';el.style.background='rgba(210,153,34,.15)';el.style.color='var(--or)';el.style.borderColor='rgba(210,153,34,.3)';}
+}
+
+// Nav
+function showSc(id,ni){
+  var all=document.querySelectorAll('.sc');
+  for(var i=0;i<all.length;i++) all[i].classList.remove('on');
+  document.getElementById(id).classList.add('on');
+  var bns=document.querySelectorAll('.bn');
+  for(var i=0;i<bns.length;i++) bns[i].classList.remove('on');
+  if(ni>=0) document.getElementById('bn'+ni).classList.add('on');
+  window.scrollTo(0,0);
+}
+
+function goHome(){showSc('sc-home',0);refreshH();}
+function goPick(){tryOpener();showSc('sc-ord',1);rnrOrd();}
+function goOrd() {showSc('sc-ord',1);rnrOrd();}
+function goRecv(){tryOpener();showSc('sc-recv',2);clrRecv();}
+function goLog() {showSc('sc-log',3);rnrLog();}
+function goSet() {showSc('sc-set',4);rnrSet();}
+
+function tryOpener(){
+  try{var p=window.opener;if(p&&p.assets&&p.assets.length){A=p.assets;B=p.bookings||[];}}catch(x){}
+}
+
+// Home
+function refreshH(){
+  var d=new Date(),h=d.getHours();
+  document.getElementById('greet').textContent=h<5?'God natt 🌙':h<10?'God morgen 🌅':h<14?'God dag ☀️':h<18?'God ettermiddag 🌤':'God kveld 🌙';
+  var dy=['Søndag','Mandag','Tirsdag','Onsdag','Torsdag','Fredag','Lørdag'];
+  document.getElementById('clk').textContent=dy[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();
+  document.getElementById('s1').textContent=B.filter(function(b){return b.status!=='Avbrutt'&&b.status!=='Levert';}).length;
+  document.getElementById('s2').textContent=A.filter(function(a){return a.status==='Sjekket ut'||a.status==='Utleid';}).length;
+  document.getElementById('s3').textContent=A.filter(function(a){return a.status==='Klar til bruk'||a.status==='Klar';}).length;
+  var el=document.getElementById('hlog');
+  if(!_log.length){el.innerHTML='<div class="empty"><div class="ei">📭</div><div class="et">Ingen hendelser ennå</div></div>';return;}
+  var h2='';_log.slice(0,8).forEach(function(l){h2+='<div class="lrow"><div class="lico">'+l.i+'</div><div><div style="font-size:13px;font-weight:600;">'+e(l.t)+'</div><div style="font-size:11px;color:var(--mu);">'+l.ts+'</div></div></div>';});
+  el.innerHTML=h2;
+}
+
+// Orders
+function rnrOrd(){
+  var q=(document.getElementById('osrch').value||'').toLowerCase();
+  var lst=B.filter(function(b){
+    if(b.status==='Avbrutt')return false;
+    if(!q)return true;
+    return(b.id+' '+b.user+' '+(b.note||'')).toLowerCase().indexOf(q)>=0;
+  });
+  document.getElementById('oc').textContent=lst.length+' ordre';
+  if(!lst.length){document.getElementById('ord-list').innerHTML='<div class="empty"><div class="ei">📭</div><div class="et">Ingen aktive ordre</div></div>';return;}
+  var sc={Utkast:'b-bl',Bekreftet:'b-gn',Plukket:'b-or',Levert:'b-gn'};
+  var h='';
+  lst.forEach(function(b){
+    var tot=b.lines?b.lines.length:0;
+    var pk=b.lines?b.lines.filter(function(l){return l.pk;}).length:0;
+    h+='<div class="card"><div class="cr" onclick="opOrd(\''+b.id+'\')">'+
+      '<div class="ci bl">📋</div>'+
+      '<div class="cb">'+
+        '<div class="ct">'+e(b.id)+'</div>'+
+        '<div class="cs">'+e(b.user)+' &middot; '+e(b.from)+' → '+e(b.to)+'</div>'+
+        (b.note?'<div class="cs">'+e(b.note)+'</div>':'')+
+      '</div>'+
+      '<div class="cr-r">'+
+        '<div class="bdg '+(sc[b.status]||'b-bl')+'">'+e(b.status)+'</div>'+
+        '<div style="font-size:11px;color:var(--mu);margin-top:3px;">'+tot+' linjer'+(pk?' <span style="color:var(--gn)">'+pk+' ✓</span>':'')+'</div>'+
+      '</div>'+
+    '</div></div>';
+  });
+  document.getElementById('ord-list').innerHTML=h;
+}
+
+function opOrd(id){
+  _ord=id;_sel={};
+  var bk=null;for(var i=0;i<B.length;i++){if(B[i].id===id){bk=B[i];break;}}
+  if(!bk)return;
+  document.getElementById('ltit').textContent=bk.id;
+  document.getElementById('lbdg').textContent='0 valgt';
+  showSc('sc-lines',1);
+  rnrLines();
+}
+
+function rnrLines(){
+  var bk=null;for(var i=0;i<B.length;i++){if(B[i].id===_ord){bk=B[i];break;}}
+  if(!bk||!bk.lines||!bk.lines.length){
+    document.getElementById('llist').innerHTML='<div class="empty"><div class="ei">📭</div><div class="et">Ingen linjer</div></div>';return;
+  }
+  var h='<div class="card">';
+  bk.lines.forEach(function(l,i){
+    var isA=l.t==='a';
+    var pk=!!_sel[l.rid]||l.pk;
+    h+='<div class="cr'+(pk?' pk':'')+'" id="ll'+i+'" onclick="togL(\''+l.rid+'\','+i+')">'+
+      '<div class="ci '+(isA?'bl':'gn')+'">'+(isA?'◻':'📦')+'</div>'+
+      '<div class="cb"><div class="ct">'+e(l.nm)+'</div><div class="cs">'+(isA?'Asset':'Produkt')+(l.qty>1?' &middot; ×'+l.qty:'')+'</div></div>'+
+      '<div class="chk'+(pk?' on':'')+'>'+(pk?'✓':'')+'</div>'+
+    '</div>';
+  });
+  h+='</div>';
+  document.getElementById('llist').innerHTML=h;
+  document.getElementById('lbdg').textContent=Object.keys(_sel).length+' valgt';
+}
+
+function togL(rid,i){
+  if(_sel[rid])delete _sel[rid];else _sel[rid]=true;
+  document.getElementById('lbdg').textContent=Object.keys(_sel).length+' valgt';
+  var c=document.getElementById('ll'+i);if(!c)return;
+  var on=!!_sel[rid];
+  c.className='cr'+(on?' pk':'');
+  var ch=c.querySelector('.chk');
+  if(ch){ch.className='chk'+(on?' on':'');ch.textContent=on?'✓':'';}
+}
+
+function scanL(){
+  var inp=document.getElementById('lscan');
+  var code=(inp.value||'').trim();if(!code)return;inp.value='';
+  var a=null;for(var i=0;i<A.length;i++){if(A[i].id===code||A[i].bc===code){a=A[i];break;}}
+  if(!a){toast('Ikke funnet: '+code,'er');return;}
+  _sel[a.id]=true;
+  document.getElementById('lbdg').textContent=Object.keys(_sel).length+' valgt';
+  rnrLines();
+  toast('✓ '+a.name+' lagt til','ok');
+}
+
+function clrPick(){_sel={};rnrLines();}
+
+function cnfPick(){
+  var ids=Object.keys(_sel);
+  if(!ids.length){toast('Velg minst ett asset','er');return;}
+  var loc=gLoc('ploc');
+  ids.forEach(function(rid){
+    for(var i=0;i<A.length;i++){if(A[i].id===rid){A[i].status='Sjekket ut';A[i].loc=loc;break;}}
+    if(_ord){for(var i=0;i<B.length;i++){if(B[i].id===_ord){var ll=B[i].lines;for(var j=0;j<ll.length;j++){if(ll[j].rid===rid)ll[j].pk=true;}break;}}}
+    _log.unshift({i:'📤',t:rid+' sjekket ut → '+loc,ts:now()});
+    try{var p=window.opener;if(p&&p.assets){var pa=null;for(var i=0;i<p.assets.length;i++){if(p.assets[i].id===rid){pa=p.assets[i];break;}}if(pa){pa.status='Sjekket ut';pa.location=loc;}if(p.renderAssets)p.renderAssets();}}catch(x){}
+  });
+  toast('✓ '+ids.length+' enhet(er) sjekket ut!','ok');
+  _sel={};refreshH();goOrd();
+}
+
+// Receive
+function scanR(){
+  var inp=document.getElementById('rscan');
+  var code=(inp.value||'').trim();if(!code)return;inp.value='';
+  var a=null;for(var i=0;i<A.length;i++){if(A[i].id===code||A[i].bc===code){a=A[i];break;}}
+  if(!a){toast('Ikke funnet: '+code,'er');return;}
+  _sid=a.id;_cond='Godkjent';
+  document.getElementById('rres').style.display='block';
+  document.getElementById('rres').innerHTML='<div class="rc"><div class="rc-id">'+e(a.id)+(a.bc?' &middot; '+e(a.bc):'')+'</div><div class="rc-n">'+e(a.name)+'</div><div class="rc-s">'+e(a.cat)+' &middot; '+e(a.status)+'</div></div>';
+  document.getElementById('rfrm').style.display='block';
+  document.getElementById('rempty').style.display='none';
+  var cs=document.querySelectorAll('.cbtn');for(var i=0;i<cs.length;i++)cs[i].className='cbtn';
+  document.querySelector('.cbtn[data-c="Godkjent"]').className='cbtn ok';
+  toast(a.name+' funnet','ok');
+}
+
+function selC(btn){
+  var all=document.querySelectorAll('.cbtn');for(var i=0;i<all.length;i++)all[i].className='cbtn';
+  _cond=btn.getAttribute('data-c');
+  var mp={Godkjent:'ok',Skadet:'dm',Defekt:'df','Til reparasjon':'rp'};
+  btn.className='cbtn '+(mp[_cond]||'ok');
+}
+
+function cnfRecv(){
+  if(!_sid){toast('Skann en eiendel først','er');return;}
+  var loc=gLoc('rloc');
+  var note=(document.getElementById('rnote').value||'').trim();
+  var nm=_sid;
+  for(var i=0;i<A.length;i++){
+    if(A[i].id===_sid){
+      nm=A[i].name;
+      if(_cond==='Til reparasjon')A[i].status='Til reparasjon';
+      else if(_cond==='Defekt')A[i].status='Ikke tilgjengelig';
+      else{A[i].status='Klar til bruk';A[i].loc=loc;}
+      break;
+    }
+  }
+  _log.unshift({i:'📥',t:_sid+' returnert — '+_cond,ts:now()});
+  _rq.push({id:_sid,nm:nm,cond:_cond});
+  document.getElementById('rbdg').textContent=_rq.length+' inn';
+  rnrRq();
+  try{var p=window.opener;if(p&&p.assets){var pa=null;for(var i=0;i<p.assets.length;i++){if(p.assets[i].id===_sid){pa=p.assets[i];break;}}if(pa){if(_cond==='Til reparasjon')pa.status='Til reparasjon';else if(_cond==='Defekt')pa.status='Ikke tilgjengelig';else pa.status='Klar til bruk';pa.user='';pa.bookingRef='';pa.location=loc;}if(p.renderAssets)p.renderAssets();}}catch(x){}
+  toast('✓ '+nm+': '+_cond,'ok');
+  _sid=null;
+  document.getElementById('rres').style.display='none';
+  document.getElementById('rfrm').style.display='none';
+  document.getElementById('rempty').style.display='block';
+  document.getElementById('rnote').value='';
+  refreshH();
+}
+
+function rnrRq(){
+  var el=document.getElementById('rq');if(!_rq.length){el.innerHTML='';return;}
+  var cc={Godkjent:'var(--gn)',Skadet:'var(--or)',Defekt:'var(--rd)','Til reparasjon':'var(--pu)'};
+  var h='<div style="padding:8px 0 4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--mu);">Registrert</div>';
+  _rq.forEach(function(r){
+    h+='<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card);border-radius:9px;border:1px solid var(--b);">'+
+      '<div style="font-size:12px;font-family:monospace;color:var(--mu);">'+e(r.id)+'</div>'+
+      '<div style="flex:1;font-size:13px;font-weight:600;">'+e(r.nm)+'</div>'+
+      '<div style="font-size:12px;font-weight:700;color:'+(cc[r.cond]||'var(--gn)')+';">'+e(r.cond)+'</div>'+
+    '</div>';
+  });
+  el.innerHTML=h;
+}
+
+function clrRecv(){
+  _sid=null;
+  document.getElementById('rres').style.display='none';
+  document.getElementById('rfrm').style.display='none';
+  document.getElementById('rempty').style.display='block';
+  document.getElementById('rnote').value='';
+  document.getElementById('rbdg').textContent='0';
+}
+
+// Log
+function rnrLog(){
+  var el=document.getElementById('loglist');
+  if(!_log.length){el.innerHTML='<div class="empty"><div class="ei">📋</div><div class="et">Ingen hendelser ennå</div></div>';return;}
+  var h='';_log.forEach(function(l){h+='<div class="lrow"><div class="lico">'+l.i+'</div><div><div style="font-size:13px;font-weight:600;">'+e(l.t)+'</div><div style="font-size:11px;color:var(--mu);">'+l.ts+'</div></div></div>';});
+  el.innerHTML=h;
+}
+
+// Chips
+function chSel(btn,wid){
+  var all=document.getElementById(wid).querySelectorAll('.ch');
+  for(var i=0;i<all.length;i++)all[i].className='ch';
+  btn.className='ch on';
+}
+
+// Settings
+function rnrSet(){
+  var m=gM();
+  var ks=['demo','synced'];
+  ks.forEach(function(k){
+    var c=document.getElementById('cd-'+k);
+    var ch=document.getElementById('ck-'+k);
+    if(!c||!ch)return;
+    var on=k===m;
+    c.className='scrd'+(on?' on':'');
+    ch.textContent=on?'✓':'';
+    if(on){ch.style.background='var(--bl)';ch.style.borderColor='var(--bl)';ch.style.color='#fff';}
+    else{ch.style.background='transparent';ch.style.borderColor='var(--b)';ch.style.color='transparent';}
+  });
+  var lv=false;try{var p=window.opener;lv=!!(p&&p.assets&&p.assets.length);}catch(x){}
+  var hs=false;try{hs=!!localStorage.getItem('aiotaos_assets');}catch(x){}
+  document.getElementById('stbox').innerHTML=
+    (lv?'<span style="color:var(--gn)">● Live aktiv</span>':'<span style="color:var(--mu)">○ Ingen live-tilkobling</span>')+'<br>'+
+    (hs?'<span style="color:var(--bl)">✓ Synket data tilgjengelig</span>':'<span style="color:var(--mu)">✗ Ingen synket data lagret</span>')+'<br>'+
+    'Aktiv: <strong style="color:var(--tx)">'+(m==='demo'?'Demo 🧪':'Synket 💾')+'</strong> &middot; '+A.length+' assets &middot; '+B.length+' ordre';
+}
+
+function setM(m){
+  try{localStorage.setItem('aiotaos_mode',m);}catch(x){}
+  if(m==='synced'){
+    var ok=false;
+    try{
+      var sa=localStorage.getItem('aiotaos_assets');
+      if(sa&&sa.length>5){
+        var pa=JSON.parse(sa);
+        if(pa&&pa.length){
+          A=pa;
+          B=JSON.parse(localStorage.getItem('aiotaos_bookings')||'[]');
+          ok=true;
+          toast('✓ '+B.length+' ordre lastet','ok');
+        }
+      }
+    }catch(x){}
+    if(!ok){toast('Ingen synket data — importer JSON nedenfor','er');try{localStorage.setItem('aiotaos_mode','demo');}catch(x){}m='demo';}
+  } else {
+    resetDemo();
+    toast('Demo-modus aktivert 🧪','ok');
+  }
+  upBadge(m);rnrSet();refreshH();
+}
+
+function doImport(){
+  var raw=(document.getElementById('jta').value||'').trim();
+  if(!raw){toast('Lim inn JSON fra AssetOS','er');return;}
+  try{
+    var obj=JSON.parse(raw);
+    if(!obj.assets&&!obj.bookings){toast('JSON mangler assets/bookings','er');return;}
+    try{
+      if(obj.assets)localStorage.setItem('aiotaos_assets',JSON.stringify(obj.assets));
+      if(obj.bookings)localStorage.setItem('aiotaos_bookings',JSON.stringify(obj.bookings));
+      if(obj.products)localStorage.setItem('aiotaos_products',JSON.stringify(obj.products));
+    }catch(x){}
+    document.getElementById('jta').value='';
+    setM('synced');
+    toast('✓ Importert: '+(obj.assets||[]).length+' assets, '+(obj.bookings||[]).length+' ordre','ok');
+  }catch(x){toast('Ugyldig JSON: '+x.message,'er');}
+}
+
+// Init
+refreshH();
+upBadge(gM());
+
+// Show install hint on iOS Safari (not standalone)
+(function(){
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent||'');
+  var isStandalone = window.navigator.standalone === true;
+  var isSafari = /safari/i.test(navigator.userAgent||'') && !/chrome|crios|fxios/i.test(navigator.userAgent||'');
+  if(isIOS && isSafari && !isStandalone){
+    var b = document.getElementById('install-banner');
+    if(b) b.style.display = 'flex';
+  }
+})();
+
+// Register service worker for offline use (if supported)
+if('serviceWorker' in navigator){
+  var swCode = 'self.addEventListener("install",function(e){e.waitUntil(caches.open("aiotaos-v1").then(function(c){return c.addAll([]);}));});self.addEventListener("fetch",function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request);}));});';
+  var blob = new Blob([swCode], {type:'application/javascript'});
+  var url = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(url).catch(function(){});
+}
+</script>
+</body>
+</html>
